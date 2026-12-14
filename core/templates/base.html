@@ -1,0 +1,658 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>{% block title %}НефтеЛогистика{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        /* ========== СВЕТЛАЯ ТЕМА ========== */
+        body {
+            padding-top: 4.5rem;
+            background-color: #f1f3f5;
+            color: #212529;
+        }
+        .navbar {
+            background-color: #8CA0E8 !important;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .navbar .navbar-brand,
+        .navbar .navbar-nav .nav-link {
+            color: #fff !important;
+        }
+        .navbar .navbar-nav .nav-link:hover,
+        .navbar .navbar-nav .nav-link:focus {
+            color: #e8f4ff !important;
+        }
+        .card { background-color: #fff; border: 1px solid #dee2e6; }
+        .table { background-color: #fff; }
+        canvas { background-color: #fff !important; display: block; width: 100% !important; }
+        [data-bs-theme="dark"] canvas { background-color: #fff !important; }
+        .form-control, .form-select {
+            background-color: #fff;
+            color: #212529;
+            border: 1px solid #ced4da;
+        }
+        .form-control::placeholder { color: #6c757d; }
+        .dropdown-menu {
+            background-color: #fff;
+            border: 1px solid #dee2e6;
+        }
+        .dropdown-item { color: #212529; }
+        .dropdown-item:hover { background-color: #f8f9fa; color: #212529; }
+        .progress { background-color: #e9ecef; }
+        .alert { border: none; }
+        .modal-content { background-color: #fff; color: #212529; }
+        .modal-header { border-bottom: 1px solid #dee2e6; }
+        .modal-footer { border-top: 1px solid #dee2e6; }
+        .toast { background-color: #fff; color: #212529; border: 1px solid rgba(0,0,0,0.1); }
+
+        /* Основной цвет #8CA0E8 */
+        .text-main { color: #8CA0E8 !important; }
+        .bg-main { background-color: #8CA0E8 !important; color: #fff !important; }
+        .bg-main, .bg-main * { color: #fff !important; }
+        .bg-main strong, .bg-main span, .bg-main i, .bg-main button, .bg-main a { color: #fff !important; }
+        .bg-main .btn-close { filter: invert(1); }
+        [data-bs-theme="dark"] .bg-main { background-color: #8CA0E8 !important; color: #fff !important; }
+        [data-bs-theme="dark"] .bg-main, [data-bs-theme="dark"] .bg-main * { color: #fff !important; }
+        [data-bs-theme="dark"] .bg-main strong, [data-bs-theme="dark"] .bg-main span, [data-bs-theme="dark"] .bg-main i, [data-bs-theme="dark"] .bg-main button, [data-bs-theme="dark"] .bg-main a { color: #fff !important; }
+        .border-main { border-color: #8CA0E8 !important; }
+        .btn-main {
+            background-color: #8CA0E8 !important;
+            color: #fff !important;
+            border: none !important;
+        }
+        .btn-main:hover {
+            background-color: #A97AE8 !important;
+            color: #fff !important;
+        }
+        /* Акцент #A97AE8 */
+        .text-accent { color: #A97AE8 !important; }
+        .bg-accent { background-color: #A97AE8 !important; color: #fff !important; }
+        .btn-accent {
+            background-color: #A97AE8 !important;
+            color: #fff !important;
+            border: none !important;
+        }
+        .btn-accent:hover {
+            background-color: #8CA0E8 !important;
+            color: #fff !important;
+        }
+        /* Предупреждение #E8DD99 */
+        .text-warn { color: #8a6d3a !important; }
+        .bg-warn { background-color: #E8DD99 !important; color: #8a6d3a !important; }
+        .border-warn { border-color: #E8DD99 !important; }
+        .btn-warn {
+            background-color: #E8DD99 !important;
+            color: #8a6d3a !important;
+            border: none !important;
+        }
+        .btn-warn:hover {
+            background-color: #d9cc88 !important;
+            color: #8a6d3a !important;
+        }
+        /* Статусы */
+        .status-ok { color: #8CA0E8; font-weight: bold; }
+        .status-low { color: #8a6d3a; font-weight: bold; }
+        .status-delay { color: #8a6d3a; font-weight: bold; }
+        .card-stat { border-left: 4px solid #8CA0E8; }
+        .progress-bar-striped { height: 20px; }
+        .theme-toggle { cursor: pointer; border: none; background: transparent; font-size: 1.2rem; color: #fff; }
+        table th, table td { vertical-align: middle; }
+        table > thead > tr > th { color: #212529 !important; background-color: #e9ecef !important; }
+        .table-striped > thead > tr > th,
+        .table-hover > thead > tr > th,
+        #tanksTable > thead > tr > th,
+        #deliveryTable > thead > tr > th,
+        #saleTable > thead > tr > th,
+        #cardsTable > thead > tr > th,
+        #driversTable > thead > tr > th,
+        #trucksTable > thead > tr > th,
+        #tripsTable > thead > tr > th,
+        #sensorsTable > thead > tr > th {
+            color: #212529 !important;
+            background-color: #e9ecef !important;
+        }
+        .table-striped th, .table-hover th, #tanksTable th, #deliveryTable th, #saleTable th, #cardsTable th, #driversTable th, #trucksTable th, #tripsTable th, #sensorsTable th { color: #212529 !important; }
+        [data-bs-theme="dark"] table > thead > tr > th { color: #e1e4e8 !important; background-color: #30363d !important; }
+        [data-bs-theme="dark"] .table-striped > thead > tr > th,
+        [data-bs-theme="dark"] .table-hover > thead > tr > th,
+        [data-bs-theme="dark"] #tanksTable > thead > tr > th,
+        [data-bs-theme="dark"] #deliveryTable > thead > tr > th,
+        [data-bs-theme="dark"] #saleTable > thead > tr > th,
+        [data-bs-theme="dark"] #cardsTable > thead > tr > th,
+        [data-bs-theme="dark"] #driversTable > thead > tr > th,
+        [data-bs-theme="dark"] #trucksTable > thead > tr > th,
+        [data-bs-theme="dark"] #tripsTable > thead > tr > th,
+        [data-bs-theme="dark"] #sensorsTable > thead > tr > th {
+            color: #e1e4e8 !important;
+            background-color: #30363d !important;
+        }
+        [data-bs-theme="dark"] .table-striped th, [data-bs-theme="dark"] .table-hover th, [data-bs-theme="dark"] #tanksTable th, [data-bs-theme="dark"] #deliveryTable th, [data-bs-theme="dark"] #saleTable th, [data-bs-theme="dark"] #cardsTable th, [data-bs-theme="dark"] #driversTable th, [data-bs-theme="dark"] #trucksTable th, [data-bs-theme="dark"] #tripsTable th, [data-bs-theme="dark"] #sensorsTable th { color: #e1e4e8 !important; }
+        .btn-delete { color: #8a6d3a; }
+        .btn-delete:hover { background-color: #E8DD99; color: #8a6d3a; }
+        .btn-toggle {
+            color: #8CA0E8 !important;
+            border: none !important;
+            background: transparent !important;
+        }
+        .btn-toggle:hover {
+            background-color: #8CA0E8 !important;
+            color: #fff !important;
+        }
+        .btn-toggle.btn-main {
+            background-color: #8CA0E8 !important;
+            color: #fff !important;
+        }
+        .btn-toggle.btn-warn {
+            background-color: #E8DD99 !important;
+            color: #8a6d3a !important;
+        }
+        .progress-bar-main { background-color: #8CA0E8 !important; }
+
+        /* Alert-сообщения Django */
+        .alert-success { background-color: #8CA0E8 !important; color: #fff !important; border: none !important; }
+        .alert-success .btn-close { filter: invert(1); }
+        .alert-error { background-color: #E8DD99 !important; color: #8a6d3a !important; border: none !important; }
+        .alert-warning { background-color: #E8DD99 !important; color: #8a6d3a !important; border: none !important; }
+        .alert-info { background-color: #A97AE8 !important; color: #fff !important; border: none !important; }
+        .alert .btn-close-white { filter: invert(1); }
+        .text-gray { color: #8a6d3a; }
+        .bg-light-gray { background-color: #f1f3f5; }
+
+        .btn-outline-main {
+            color: #8CA0E8 !important;
+            border: 1px solid #8CA0E8 !important;
+            background: transparent !important;
+        }
+        .btn-outline-main:hover {
+            background-color: #8CA0E8 !important;
+            color: #fff !important;
+        }
+        .btn-outline-warn {
+            color: #8a6d3a !important;
+            border: 1px solid #E8DD99 !important;
+            background: transparent !important;
+        }
+        .btn-outline-warn:hover {
+            background-color: #E8DD99 !important;
+            color: #8a6d3a !important;
+        }
+        .btn-outline-danger {
+            color: #c0392b !important;
+            border: 1px solid #c0392b !important;
+            background: transparent !important;
+        }
+        .btn-outline-danger:hover {
+            background-color: #c0392b !important;
+            color: #fff !important;
+        }
+        .btn-outline-success {
+            color: #059669 !important;
+            border: 1px solid #059669 !important;
+            background: transparent !important;
+        }
+        .btn-outline-success:hover {
+            background-color: #059669 !important;
+            color: #fff !important;
+        }
+        /* Кнопки фильтра — мягкие цвета без обводки */
+        .btn-filter-all {
+            background-color: #fde68a !important;
+            color: #8a6d3a !important;
+            border: none !important;
+            box-shadow: none !important;
+        }
+        .btn-filter-all:hover {
+            background-color: #facc15 !important;
+            color: #713f12 !important;
+        }
+        .btn-filter-low {
+            background-color: #fecaca !important;
+            color: #c0392b !important;
+            border: none !important;
+            box-shadow: none !important;
+        }
+        .btn-filter-low:hover {
+            background-color: #f87171 !important;
+            color: #991b1b !important;
+        }
+        .btn-filter-ok {
+            background-color: #a7f3d0 !important;
+            color: #059669 !important;
+            border: none !important;
+            box-shadow: none !important;
+        }
+        .btn-filter-ok:hover {
+            background-color: #6ee7b7 !important;
+            color: #064e3b !important;
+        }
+
+        /* ========== ТЁМНАЯ ТЕМА ========== */
+        [data-bs-theme="dark"] {
+            --bs-body-bg: #0f1117;
+            --bs-body-color: #e1e4e8;
+            --bs-tertiary-bg: #1a1d26;
+            --bs-secondary-bg: #161922;
+            --bs-border-color: #30363d;
+            --bs-heading-color: #f0f6fc;
+        }
+
+        [data-bs-theme="dark"] body {
+            background-color: #0f1117;
+            color: #e1e4e8;
+        }
+
+        [data-bs-theme="dark"] .navbar {
+            background-color: #161922 !important;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        [data-bs-theme="dark"] .navbar .navbar-brand,
+        [data-bs-theme="dark"] .navbar .navbar-nav .nav-link {
+            color: #e1e4e8 !important;
+        }
+        [data-bs-theme="dark"] .navbar .navbar-nav .nav-link:hover {
+            color: #8CA0E8 !important;
+        }
+
+        [data-bs-theme="dark"] .card {
+            background-color: #161922 !important;
+            border-color: #30363d !important;
+            color: #e1e4e8 !important;
+        }
+
+        [data-bs-theme="dark"] .table {
+            background-color: #161922 !important;
+            color: #e1e4e8 !important;
+        }
+        [data-bs-theme="dark"] .table th,
+        [data-bs-theme="dark"] .table td {
+            border-color: #30363d !important;
+            color: #e1e4e8 !important;
+        }
+        [data-bs-theme="dark"] .form-control,
+        [data-bs-theme="dark"] .form-select {
+            background-color: #0d1117 !important;
+            color: #e1e4e8 !important;
+            border: 1px solid #30363d !important;
+        }
+        [data-bs-theme="dark"] .form-control::placeholder {
+            color: #8b949e !important;
+        }
+
+        [data-bs-theme="dark"] .dropdown-menu {
+            background-color: #161922 !important;
+            border-color: #30363d !important;
+        }
+        [data-bs-theme="dark"] .dropdown-item {
+            color: #e1e4e8 !important;
+        }
+        [data-bs-theme="dark"] .dropdown-item:hover {
+            background-color: #21262d !important;
+            color: #8CA0E8 !important;
+        }
+
+        [data-bs-theme="dark"] .progress {
+            background-color: #21262d !important;
+        }
+
+        [data-bs-theme="dark"] .alert {
+            border: none !important;
+            color: #e1e4e8 !important;
+        }
+        [data-bs-theme="dark"] .alert-success {
+            background-color: #114b5f !important;
+            color: #8CA0E8 !important;
+        }
+        [data-bs-theme="dark"] .alert-error,
+        [data-bs-theme="dark"] .alert-warning {
+            background-color: #5a3d1e !important;
+            color: #E8DD99 !important;
+        }
+        [data-bs-theme="dark"] .alert-info {
+            background-color: #3d2b6a !important;
+            color: #A97AE8 !important;
+        }
+
+        [data-bs-theme="dark"] .modal-content {
+            background-color: #161922 !important;
+            color: #e1e4e8 !important;
+        }
+        [data-bs-theme="dark"] .modal-header {
+            border-bottom-color: #30363d !important;
+        }
+        [data-bs-theme="dark"] .modal-footer {
+            border-top-color: #30363d !important;
+        }
+
+        [data-bs-theme="dark"] .toast {
+            background-color: #161922 !important;
+            color: #e1e4e8 !important;
+            border: 1px solid #30363d !important;
+        }
+
+        [data-bs-theme="dark"] .btn-close {
+            filter: invert(1);
+        }
+
+        [data-bs-theme="dark"] .status-ok { color: #8CA0E8; }
+        [data-bs-theme="dark"] .status-low { color: #E8DD99; }
+        [data-bs-theme="dark"] .status-delay { color: #E8DD99; }
+
+        [data-bs-theme="dark"] .text-gray { color: #8b949e; }
+
+        [data-bs-theme="dark"] .card-stat {
+            border-left-color: #8CA0E8 !important;
+        }
+
+        [data-bs-theme="dark"] .progress-bar-main {
+            background-color: #8CA0E8 !important;
+        }
+
+        [data-bs-theme="dark"] .btn-delete {
+            color: #E8DD99;
+        }
+        [data-bs-theme="dark"] .btn-delete:hover {
+            background-color: #E8DD99 !important;
+            color: #8a6d3a !important;
+        }
+
+        [data-bs-theme="dark"] .bg-main {
+            background-color: #8CA0E8 !important;
+            color: #fff !important;
+        }
+        [data-bs-theme="dark"] .card,
+        [data-bs-theme="dark"] .card-body {
+            background-color: #161922 !important;
+            color: #e1e4e8 !important;
+        }
+        [data-bs-theme="dark"] .card-header {
+            background-color: #8CA0E8 !important;
+            color: #fff !important;
+        }
+        [data-bs-theme="dark"] .card-header strong,
+        [data-bs-theme="dark"] .card-header * {
+            color: #fff !important;
+        }
+        [data-bs-theme="dark"] .text-muted {
+            color: #8b949e !important;
+        }
+        [data-bs-theme="dark"] .progress {
+            background-color: #21262d !important;
+        }
+        [data-bs-theme="dark"] canvas {
+            background-color: #0f1117 !important;
+        }
+        [data-bs-theme="dark"] .btn-main {
+            background-color: #8CA0E8 !important;
+            color: #fff !important;
+        }
+        [data-bs-theme="dark"] .btn-main:hover {
+            background-color: #A97AE8 !important;
+        }
+        [data-bs-theme="dark"] .btn-accent {
+            background-color: #A97AE8 !important;
+            color: #fff !important;
+        }
+        [data-bs-theme="dark"] .btn-accent:hover {
+            background-color: #8CA0E8 !important;
+        }
+        [data-bs-theme="dark"] .btn-warn {
+            background-color: #E8DD99 !important;
+            color: #8a6d3a !important;
+        }
+        [data-bs-theme="dark"] .btn-warn:hover {
+            background-color: #d9cc88 !important;
+        }
+
+        [data-bs-theme="dark"] .btn-outline-main {
+            color: #8CA0E8 !important;
+            border-color: #8CA0E8 !important;
+        }
+        [data-bs-theme="dark"] .btn-outline-main:hover {
+            background-color: #8CA0E8 !important;
+            color: #fff !important;
+        }
+        [data-bs-theme="dark"] .btn-outline-warn {
+            color: #8a6d3a !important;
+            border-color: #E8DD99 !important;
+        }
+        [data-bs-theme="dark"] .btn-outline-warn:hover {
+            background-color: #E8DD99 !important;
+            color: #8a6d3a !important;
+        }
+        [data-bs-theme="dark"] .btn-filter-all {
+            background-color: #f59e0b !important;
+            color: #fff !important;
+        }
+        [data-bs-theme="dark"] .btn-filter-all:hover {
+            background-color: #d97706 !important;
+        }
+        [data-bs-theme="dark"] .btn-filter-low {
+            background-color: #ef4444 !important;
+            color: #fff !important;
+        }
+        [data-bs-theme="dark"] .btn-filter-low:hover {
+            background-color: #dc2626 !important;
+        }
+        [data-bs-theme="dark"] .btn-filter-ok {
+            background-color: #22c55e !important;
+            color: #fff !important;
+        }
+        [data-bs-theme="dark"] .btn-filter-ok:hover {
+            background-color: #16a34a !important;
+        }
+
+        [data-bs-theme="dark"] .text-muted {
+            color: #8b949e !important;
+        }
+
+        [data-bs-theme="dark"] .bg-light-gray {
+            background-color: #161922 !important;
+        }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
+  <div class="container-fluid">
+    <a class="navbar-brand d-flex align-items-center" href="{% url 'dashboard' %}">
+      <i class="bi bi-fuel-pump me-2"></i>НефтеЛогистика
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Меню">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="mainNavbar">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+        <li class="nav-item"><a class="nav-link" href="{% url 'dashboard' %}"><i class="bi bi-house me-1"></i>Остатки топлива</a></li>
+
+        {% if user.is_authenticated %}
+        {% if is_director or is_logist or is_operator %}
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"><i class="bi bi-box-arrow-in me-1"></i>Движение топлива</a>
+          <ul class="dropdown-menu">
+            {% if is_director or is_logist or is_operator %}
+            <li><a class="dropdown-item" href="{% url 'delivery' %}"><i class="bi bi-truck me-1"></i>Приемка топлива</a></li>
+            {% endif %}
+            {% if is_director or is_operator %}
+            <li><a class="dropdown-item" href="{% url 'sale' %}"><i class="bi bi-cash-coin me-1"></i>Продажа топлива</a></li>
+            {% endif %}
+          </ul>
+        </li>
+        {% endif %}
+
+        {% if is_director or is_buhgalter or is_operator %}
+        <li class="nav-item"><a class="nav-link" href="{% url 'cards' %}"><i class="bi bi-credit-card me-1"></i>Топливные карты</a></li>
+        {% endif %}
+
+        {% if is_director or is_logist %}
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"><i class="bi bi-truck-flatbed me-1"></i>Логистика</a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="{% url 'trips' %}"><i class="bi bi-geo-alt me-1"></i>Рейсы</a></li>
+            <li><a class="dropdown-item" href="{% url 'trucks' %}"><i class="bi bi-truck me-1"></i>Бензовозы</a></li>
+            <li><a class="dropdown-item" href="{% url 'drivers' %}"><i class="bi bi-person me-1"></i>Водители</a></li>
+          </ul>
+        </li>
+        {% endif %}
+
+        {% if is_director or is_buhgalter or is_operator %}
+        <li class="nav-item"><a class="nav-link" href="{% url 'sensors' %}"><i class="bi bi-thermometer me-1"></i>Датчики уровня</a></li>
+        {% endif %}
+
+        {% if is_director or is_buhgalter %}
+        <li class="nav-item"><a class="nav-link" href="{% url 'report' %}"><i class="bi bi-bar-chart me-1"></i>Отчеты</a></li>
+        {% endif %}
+
+        {% if user.is_staff or user.is_superuser %}
+        <li class="nav-item"><a class="nav-link" href="/admin/"><i class="bi bi-gear me-1"></i>Админка</a></li>
+        {% endif %}
+
+        <li class="nav-item ms-3">
+          <button class="btn btn-sm theme-toggle" id="themeToggle" title="Светлая/темная тема"><i class="bi bi-moon-stars"></i></button>
+        </li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'logout' %}"><i class="bi bi-box-arrow-right me-1"></i>Выйти ({{ user.username }})</a></li>
+        {% else %}
+        <li class="nav-item"><a class="nav-link" href="{% url 'login' %}"><i class="bi bi-box-arrow-in-right me-1"></i>Войти</a></li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show position-fixed top-0 end-0 p-3" style="z-index: 1055; max-width: 400px;">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1055;"></div>
+
+  {% block content %}{% endblock %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'js/chart.min.js' %}"></script>
+
+<script>
+const toggle = document.getElementById('themeToggle');
+const html = document.documentElement;
+const savedTheme = localStorage.getItem('theme');
+if (savedTheme) {
+    html.setAttribute('data-bs-theme', savedTheme);
+    toggle.innerHTML = savedTheme === 'dark' ? '<i class="bi bi-sun-fill"></i>' : '<i class="bi bi-moon-stars"></i>';
+}
+toggle.addEventListener('click', () => {
+    const current = html.getAttribute('data-bs-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    html.setAttribute('data-bs-theme', next);
+    localStorage.setItem('theme', next);
+    toggle.innerHTML = next === 'dark' ? '<i class="bi bi-sun-fill"></i>' : '<i class="bi bi-moon-stars"></i>';
+});
+
+function showToast(message, type = 'success') {
+    const container = document.querySelector('.toast-container');
+    const el = document.createElement('div');
+    el.className = `toast align-items-center text-white bg-${type} border-0`;
+    el.setAttribute('data-bs-autohide', 'true');
+    el.setAttribute('data-bs-delay', '4000');
+    el.innerHTML = `
+        <div class="d-flex">
+            <div class="toast-body">${message}</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>`;
+    container.appendChild(el);
+    const toast = new bootstrap.Toast(el);
+    toast.show();
+    setTimeout(() => el.remove(), 5000);
+}
+
+function getCookie(name) {
+    let value = null;
+    if (document.cookie) {
+        for (const part of document.cookie.split(';')) {
+            const cookie = part.trim();
+            if (cookie.startsWith(name + '=')) {
+                value = decodeURIComponent(cookie.slice(name.length + 1));
+                break;
+            }
+        }
+    }
+    return value;
+}
+
+function csrfToken() {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return (meta && meta.content) || getCookie('csrftoken') || '';
+}
+
+function postRequest(url, body) {
+    const headers = {
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-CSRFToken': csrfToken()
+    };
+    const options = { method: 'POST', headers };
+    if (body !== undefined && body !== null) {
+        headers['Content-Type'] = 'application/x-www-form-urlencoded';
+        options.body = body;
+    }
+    return fetch(url, options);
+}
+
+function deleteRecord(url, itemName) {
+    if (!confirm('Удалить «' + itemName + '»?')) return;
+    postRequest(url).then(async r => {
+        if (r.ok) {
+            location.reload();
+            return;
+        }
+        let error = 'Ошибка удаления';
+        try {
+            const data = await r.json();
+            if (data.error) error = data.error;
+        } catch (e) { /* тело ответа не JSON */ }
+        alert(error);
+    }).catch(() => alert('Ошибка сети'));
+}
+
+function toggleStatus(url, btn) {
+    postRequest(url).then(async r => {
+        if (r.ok) {
+            const data = await r.json();
+            const span = btn.closest('td').querySelector('span');
+            if (data.is_active) {
+                span.className = 'text-main';
+                span.textContent = 'В строке';
+                btn.classList.remove('btn-warn');
+                btn.classList.add('btn-main');
+            } else {
+                span.className = 'text-warn';
+                span.textContent = 'Списан';
+                btn.classList.remove('btn-main');
+                btn.classList.add('btn-warn');
+            }
+        } else {
+            alert('Ошибка смены статуса');
+        }
+    }).catch(() => alert('Ошибка сети'));
+}
+
+function setTripStatus(url, newStatus) {
+    postRequest(url, 'status=' + encodeURIComponent(newStatus)).then(async r => {
+        if (r.ok) {
+            location.reload();
+        } else {
+            alert('Ошибка смены статуса');
+        }
+    }).catch(() => alert('Ошибка сети'));
+}
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

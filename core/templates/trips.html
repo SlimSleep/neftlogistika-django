@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}Рейсы{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3><i class="bi bi-geo-alt me-2"></i>Рейсы бензовозов</h3>
+</div>
+<div class="row g-3">
+  <div class="col-md-5">
+    <div class="card shadow-sm bg-white">
+      <div class="card-body">
+        <h5 class="card-title">Новый рейс</h5>
+        <form method="post" class="needs-validation" novalidate>
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button type="submit" class="btn btn-main w-100 mt-3"><i class="bi bi-check-circle me-1"></i>Назначить рейс</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-7">
+    <div class="card shadow-sm bg-white">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-hover mb-0" id="tripsTable">
+            <thead style="color: #212529 !important; background-color: #e9ecef !important;">
+              <tr>
+                <th style="color: #212529 !important; background-color: #e9ecef !important;">Резервуар</th><th style="color: #212529 !important; background-color: #e9ecef !important;">Бензовоз</th><th style="color: #212529 !important; background-color: #e9ecef !important;">Водитель</th><th style="color: #212529 !important; background-color: #e9ecef !important;">План (л)</th><th style="color: #212529 !important; background-color: #e9ecef !important;">Факт (л)</th><th style="color: #212529 !important; background-color: #e9ecef !important;">Статус</th><th style="color: #212529 !important; background-color: #e9ecef !important;">Задержка (мин)</th>
+                {% if is_director or is_logist %}<th style="color: #212529 !important; background-color: #e9ecef !important;">Действия</th>{% endif %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for t in items %}
+              <tr data-status="{% if t.status == 'delayed' %}delay{% elif t.status == 'in_progress' %}progress{% else %}ok{% endif %}">
+                <td>{{ t.tank }}</td>
+                <td>{{ t.truck.plate_number }}</td>
+                <td>{{ t.driver.full_name }}</td>
+                <td>{{ t.planned_volume }}</td>
+                <td>{{ t.actual_volume|default:"-" }}</td>
+                <td>
+                  {% if is_director or is_logist %}
+                  <select class="form-select form-select-sm" onchange="setTripStatus('{% url 'set_trip_status' t.pk %}', this.value)">
+                    <option value="planned" {% if t.status == 'planned' %}selected{% endif %}>Запланирован</option>
+                    <option value="in_progress" {% if t.status == 'in_progress' %}selected{% endif %}>В пути</option>
+                    <option value="delivered" {% if t.status == 'delivered' %}selected{% endif %}>Доставлено</option>
+                    <option value="delayed" {% if t.status == 'delayed' %}selected{% endif %}>Задержка</option>
+                    <option value="completed" {% if t.status == 'completed' %}selected{% endif %}>Завершен</option>
+                  </select>
+                  {% else %}
+                  {% if t.status == 'delayed' %}<span class="status-low">Задержка</span>
+                  {% elif t.status == 'in_progress' %}<span class="text-main">В пути</span>
+                  {% elif t.status == 'delivered' %}<span class="text-main">Доставлено</span>
+                  {% else %}{{ t.get_status_display }}{% endif %}
+                  {% endif %}
+                </td>
+                <td>{{ t.delay_minutes }}</td>
+                {% if is_director or is_logist %}
+                <td>
+                  {% if is_director %}
+                  <button class="btn btn-sm btn-delete" onclick="deleteRecord('{% url 'delete_trip' t.pk %}', 'Рейс {{ t.id }}')"><i class="bi bi-trash"></i></button>
+                  {% endif %}
+                </td>
+                {% endif %}
+              </tr>
+              {% empty %}
+              <tr><td colspan="8">Нет данных</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function filterTable(type) {
+    const rows = document.querySelectorAll('#tripsTable tbody tr');
+    rows.forEach(row => {
+        const status = row.getAttribute('data-status');
+        if (type === 'all' || status === type) row.style.display = '';
+        else row.style.display = 'none';
+    });
+}
+</script>
+{% endblock %}

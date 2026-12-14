@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Датчики{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3><i class="bi bi-thermometer me-2"></i>Датчики уровня</h3>
+</div>
+<div class="row g-3">
+  <div class="col-md-5">
+    <div class="card shadow-sm bg-white">
+      <div class="card-body">
+        <h5 class="card-title">Новый замер</h5>
+        <form method="post" class="needs-validation" novalidate>
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button type="submit" class="btn btn-main w-100 mt-3"><i class="bi bi-check-circle me-1"></i>Сохранить</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-7">
+    <div class="card shadow-sm bg-white">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-hover mb-0" id="sensorsTable">
+            <thead style="color: #212529 !important; background-color: #e9ecef !important;">
+              <tr><th style="color: #212529 !important; background-color: #e9ecef !important;">Дата</th><th style="color: #212529 !important; background-color: #e9ecef !important;">Резервуар</th><th style="color: #212529 !important; background-color: #e9ecef !important;">Уровень (л)</th><th style="color: #212529 !important; background-color: #e9ecef !important;">Темп (C)</th><th style="color: #212529 !important; background-color: #e9ecef !important;">Тип</th>
+              {% if is_director %}<th style="color: #212529 !important; background-color: #e9ecef !important;">Действия</th>{% endif %}</tr>
+            </thead>
+            <tbody>
+              {% for s in items %}
+              <tr>
+                <td>{{ s.recorded_at|date:"d.m.Y H:i" }}</td>
+                <td>{{ s.tank }}</td>
+                <td>{{ s.level }}</td>
+                <td>{{ s.temperature|default:"-" }}</td>
+                <td>{% if s.is_manual %}<span class="text-main">Ручной</span>{% else %}<span class="text-main">Датчик</span>{% endif %}</td>
+                {% if is_director %}
+                <td>
+                  <button class="btn btn-sm btn-delete" onclick="deleteRecord('{% url 'delete_sensor' s.pk %}', 'Замер {{ s.recorded_at|date:"d.m.Y H:i" }}')"><i class="bi bi-trash"></i></button>
+                </td>
+                {% endif %}
+              </tr>
+              {% empty %}
+              <tr><td colspan="6">Нет данных</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

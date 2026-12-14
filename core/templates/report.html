@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Отчеты{% endblock %}
+{% block content %}
+<h2><i class="bi bi-bar-chart me-2"></i>Сводный отчет</h2>
+<div class="row g-3">
+  <div class="col-md-4"><div class="card text-center bg-main text-dark shadow-sm p-3"><h5>Всего поступило (л)</h5><p class="display-4">{{ total_in|floatformat:0 }}</p></div></div>
+  <div class="col-md-4"><div class="card text-center bg-warn text-white shadow-sm p-3"><h5>Всего продано (л)</h5><p class="display-4">{{ total_out|floatformat:0 }}</p></div></div>
+  <div class="col-md-4"><div class="card text-center bg-main text-white shadow-sm p-3"><h5>Остаток на складах (л)</h5><p class="display-4">{{ current_stock|floatformat:0 }}</p></div></div>
+</div>
+<a href="{% url 'dashboard' %}" class="btn btn-main mt-3"><i class="bi bi-arrow-left me-1"></i>На остатки</a>
+{% endblock %}

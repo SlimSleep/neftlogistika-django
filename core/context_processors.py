@@ -2,6 +2,7 @@ from django.contrib.auth.models import Group
 
 
 def user_roles(request):
+    # Переменные используются в шаблонах для показа пунктов меню роли пользователя.
     if not request.user.is_authenticated:
         return {}
     groups = set(request.user.groups.values_list('name', flat=True))

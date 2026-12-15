@@ -1,6 +1,7 @@
 from django.contrib import admin
 from .models import Fuel, Station, Tank, Supplier, Delivery, Sale, FuelCard, Driver, TankerTruck, Trip, SensorReading
 
+# list_display и search_fields управляют колонками и поиском в Django-админке.
 @admin.register(Fuel)
 class FuelAdmin(admin.ModelAdmin):
     list_display = ('brand', 'density', 'price_in', 'price_out')

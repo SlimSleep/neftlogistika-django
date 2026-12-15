@@ -21,6 +21,7 @@ from .models import (
 from .forms import DeliveryForm, SaleForm, FuelCardForm, DriverForm, TankerTruckForm, TripForm, SensorReadingForm
 
 
+# Роли берутся из групп Django. Суперпользователь получает доступ ко всем разделам.
 def _has_role(user, roles):
     if not user.is_authenticated:
         return False
@@ -30,6 +31,7 @@ def _has_role(user, roles):
 
 
 def role_required(*roles):
+    # Декоратор проверяет роль до вызова страницы; login_required сначала требует вход.
     def decorator(view_func):
         @login_required
         @wraps(view_func)
@@ -159,6 +161,7 @@ def _report_period(request):
 
 
 def _build_report_context(request):
+    # Фильтры и сводные данные собираются один раз для HTML-страницы и CSV-экспорта.
     date_from, date_to, period_all = _report_period(request)
     today = timezone.localdate()
 

@@ -158,6 +158,22 @@ python seed_data.py --reset
 # Windows (cmd): del db.sqlite3 && python manage.py migrate && python seed_data.py
 ```
 
+## Обновление на Windows
+
+Остановите сервер клавишами `Ctrl+C`, откройте `cmd.exe` в папке проекта и выполните:
+
+```bat
+git pull
+venv\Scripts\python.exe -m pip install -r requirements.txt
+venv\Scripts\python.exe manage.py migrate
+venv\Scripts\python.exe seed_data.py
+start.bat
+```
+
+Если проект был скачан ZIP-архивом без папки `.git`, обновление через `git pull`
+выполнить нельзя: скачайте новую версию ZIP с GitHub в отдельную папку или установите
+Git и заново клонируйте репозиторий командой `git clone https://github.com/SlimSleep/neftlogistika-django.git`.
+
 ## Возможные проблемы
 
 **`python` не найден**

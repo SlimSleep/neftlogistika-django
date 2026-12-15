@@ -86,3 +86,20 @@ python manage.py test core
 Новая страница → views.py + urls.py + шаблон.
 Права доступа — декоратор @role_required('Роль1', 'Роль2').
 Удаление на фронтенде — view с @require_POST + URL + кнопка в шаблоне.
+
+## Обновление Windows-программы из GitHub
+
+Выполните в `cmd.exe` из папки проекта:
+
+```bat
+git pull
+venv\Scripts\python.exe -m pip install -r requirements.txt
+venv\Scripts\python.exe manage.py migrate
+venv\Scripts\python.exe seed_data.py
+```
+
+После этого запустите `start.bat` или сервер вручную:
+
+```bat
+venv\Scripts\python.exe manage.py runserver 127.0.0.1:8080
+```

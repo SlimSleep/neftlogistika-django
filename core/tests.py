@@ -327,3 +327,100 @@ class ModelTests(LogisticsBaseTestCase):
         self.tank.delete()
         self.assertFalse(Delivery.objects.exists())
         self.assertFalse(Sale.objects.exists())
+
+
+class ReportTests(LogisticsBaseTestCase):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.station2 = Station.objects.create(name='АЗС №2', address='Тестовый адрес')
+        cls.tank2 = Tank.objects.create(
+            station=cls.station2, fuel=cls.fuel,
+            capacity=20000, current_level=10000, min_level=3000,
+        )
+        cls.delivery1 = Delivery.objects.create(
+            tank=cls.tank, supplier=cls.supplier, doc_number='ТТН-REP-1',
+            volume=1000, actual_volume=980, density=0.74, temperature=22,
+            discrepancy_act=True, discrepancy_notes='Тестовое расхождение',
+            doc_date=timezone.now(),
+        )
+        cls.delivery2 = Delivery.objects.create(
+            tank=cls.tank2, supplier=cls.supplier, doc_number='ТТН-REP-2',
+            volume=2000, actual_volume=2000, density=0.74, temperature=21,
+            doc_date=timezone.now(),
+        )
+        cls.sale1 = Sale.objects.create(
+            tank=cls.tank, volume=500, payment='Наличные',
+            operator='Оператор', sale_date=timezone.now(),
+        )
+        cls.sale2 = Sale.objects.create(
+            tank=cls.tank2, volume=700, payment='Топливная карта',
+            card_number='1111-2222', operator='Оператор', sale_date=timezone.now(),
+        )
+
+    def setUp(self):
+        self.client.force_login(self.buhgalter)
+
+    def test_report_contains_summary_and_rows(self):
+        response = self.client.get(reverse('report'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['total_in'], 2980)
+        self.assertEqual(response.context['total_out'], 1200)
+        self.assertEqual(response.context['total_deliveries'], 2)
+        self.assertEqual(response.context['total_sales'], 2)
+        self.assertEqual(response.context['discrepancy_count'], 1)
+        self.assertEqual(len(response.context['fuel_rows']), 1)
+        self.assertEqual(len(response.context['station_rows']), 2)
+        self.assertEqual(len(response.context['payment_rows']), 3)
+
+    def test_report_filter_by_station(self):
+        response = self.client.get(reverse('report'), {'station': self.station2.pk})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['total_in'], 2000)
+        self.assertEqual(response.context['total_out'], 700)
+        self.assertEqual(len(response.context['station_rows']), 1)
+        self.assertEqual(response.context['station_rows'][0]['station'], self.station2)
+
+    def test_report_filter_by_date_excludes_old_records(self):
+        old = timezone.now() - timedelta(days=90)
+        Delivery.objects.create(
+            tank=self.tank, supplier=self.supplier, doc_number='ТТН-OLD-REP',
+            volume=5000, actual_volume=5000, doc_date=old,
+        )
+        today = timezone.localdate()
+        response = self.client.get(reverse('report'), {
+            'date_from': today.isoformat(),
+            'date_to': today.isoformat(),
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['total_in'], 2980)
+
+    def test_report_all_period_and_csv_export(self):
+        response_all = self.client.get(reverse('report'), {'period': 'all'})
+        self.assertEqual(response_all.status_code, 200)
+        self.assertIsNone(response_all.context['date_from'])
+
+        response = self.client.get(reverse('report_export'), {'period': 'all'})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response['Content-Type'].startswith('text/csv'))
+        text = response.content.decode('utf-8-sig')
+        self.assertIn('Сводный отчёт по движению топлива', text)
+        self.assertIn('По маркам топлива', text)
+        self.assertIn('АИ-92', text)
+        self.assertIn('ТТН-REP-1', text)
+        self.assertIn('По водителям (топ-10)', text)
+        self.assertIn('По бензовозам (топ-10)', text)
+
+    def test_report_chart_is_capped_for_long_period(self):
+        today = timezone.localdate()
+        response = self.client.get(reverse('report'), {
+            'date_from': (today - timedelta(days=400)).isoformat(),
+            'date_to': today.isoformat(),
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context['chart_days']), 120)
+
+    def test_logist_cannot_export_report(self):
+        self.client.force_login(self.logist)
+        response = self.client.get(reverse('report_export'))
+        self.assertEqual(response.status_code, 403)

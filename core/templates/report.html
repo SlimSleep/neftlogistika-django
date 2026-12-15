@@ -1,11 +1,525 @@
 {% extends 'base.html' %}
-{% block title %}Отчеты{% endblock %}
+{% block title %}Отчёты{% endblock %}
 {% block content %}
-<h2><i class="bi bi-bar-chart me-2"></i>Сводный отчет</h2>
-<div class="row g-3">
-  <div class="col-md-4"><div class="card text-center bg-main text-dark shadow-sm p-3"><h5>Всего поступило (л)</h5><p class="display-4">{{ total_in|floatformat:0 }}</p></div></div>
-  <div class="col-md-4"><div class="card text-center bg-warn text-white shadow-sm p-3"><h5>Всего продано (л)</h5><p class="display-4">{{ total_out|floatformat:0 }}</p></div></div>
-  <div class="col-md-4"><div class="card text-center bg-main text-white shadow-sm p-3"><h5>Остаток на складах (л)</h5><p class="display-4">{{ current_stock|floatformat:0 }}</p></div></div>
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+  <div>
+    <h2 class="mb-1"><i class="bi bi-bar-chart-line me-2"></i>Аналитический отчёт</h2>
+    <div class="text-muted small">
+      Период:
+      {% if date_from and date_to %}
+        {{ date_from|date:"d.m.Y" }} — {{ date_to|date:"d.m.Y" }}
+      {% else %}
+        всё время
+      {% endif %}
+      · текущий остаток показан на сегодня
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'report' %}" class="btn btn-outline-main"><i class="bi bi-arrow-counterclockwise me-1"></i>Сбросить</a>
+    <a href="{% url 'report_export' %}?{{ querystring }}" class="btn btn-main"><i class="bi bi-filetype-csv me-1"></i>Экспорт CSV</a>
+  </div>
 </div>
-<a href="{% url 'dashboard' %}" class="btn btn-main mt-3"><i class="bi bi-arrow-left me-1"></i>На остатки</a>
+
+<div class="card shadow-sm mb-4 bg-white">
+  <div class="card-body">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-md-2">
+        <label class="form-label small text-muted" for="date_from">С даты</label>
+        <input type="date" class="form-control" id="date_from" name="date_from" value="{{ date_from|date:'Y-m-d' }}">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small text-muted" for="date_to">По дату</label>
+        <input type="date" class="form-control" id="date_to" name="date_to" value="{{ date_to|date:'Y-m-d' }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small text-muted" for="station">АЗС</label>
+        <select class="form-select" id="station" name="station">
+          <option value="">Все АЗС</option>
+          {% for st in stations %}
+            <option value="{{ st.pk }}" {% if station_id == st.pk|stringformat:"s" %}selected{% endif %}>{{ st.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small text-muted" for="fuel">Марка топлива</label>
+        <select class="form-select" id="fuel" name="fuel">
+          <option value="">Все марки</option>
+          {% for f in fuels %}
+            <option value="{{ f.pk }}" {% if fuel_id == f.pk|stringformat:"s" %}selected{% endif %}>{{ f.brand }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button class="btn btn-main flex-grow-1" type="submit"><i class="bi bi-funnel me-1"></i>Показать</button>
+      </div>
+      <div class="col-12 d-flex gap-2 flex-wrap">
+        <a href="?period=all" class="btn btn-sm btn-outline-main">За всё время</a>
+        <span class="form-text mb-0">Суммы — оценка по текущим ценам топлива из справочника. Текущий остаток не зависит от периода.</span>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Сводные карточки -->
+<div class="row g-3 mb-4">
+  <div class="col-xl-3 col-md-6">
+    <div class="card card-stat border-main shadow-sm h-100 bg-white">
+      <div class="card-body">
+        <div class="text-muted small">Поступило</div>
+        <div class="h3 mb-1">{{ total_in|floatformat:0 }} <small class="fs-6 text-muted">л</small></div>
+        <div class="small text-muted">{{ total_deliveries }} поставок · средняя {{ avg_delivery|floatformat:0 }} л</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="card card-stat border-warn shadow-sm h-100 bg-white">
+      <div class="card-body">
+        <div class="text-muted small">Продано</div>
+        <div class="h3 mb-1">{{ total_out|floatformat:0 }} <small class="fs-6 text-muted">л</small></div>
+        <div class="small text-muted">{{ total_sales }} продаж · средняя {{ avg_sale|floatformat:0 }} л</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="card card-stat border-main shadow-sm h-100 bg-white">
+      <div class="card-body">
+        <div class="text-muted small">Текущий остаток</div>
+        <div class="h3 mb-1">{{ current_stock|floatformat:0 }} <small class="fs-6 text-muted">л</small></div>
+        <div class="small text-muted">{{ total_tanks }} резервуаров · заполнено {{ fill_percent|floatformat:1 }}%</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="card card-stat border-{% if low_tanks %}danger{% else %}success{% endif %} shadow-sm h-100 bg-white">
+      <div class="card-body">
+        <div class="text-muted small">Ниже минимума</div>
+        <div class="h3 mb-1">{{ low_tanks }} <small class="fs-6 text-muted">резервуаров</small></div>
+        <div class="small text-muted">из {{ total_tanks }} · {{ total_trips }} рейсов за период</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="card card-stat border-main shadow-sm h-100 bg-white">
+      <div class="card-body">
+        <div class="text-muted small">Оценка выручки</div>
+        <div class="h3 mb-1">{{ revenue_amount|floatformat:0 }} <small class="fs-6 text-muted">₽</small></div>
+        <div class="small text-muted">по текущим ценам продажи</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="card card-stat border-warn shadow-sm h-100 bg-white">
+      <div class="card-body">
+        <div class="text-muted small">Оценка закупки</div>
+        <div class="h3 mb-1">{{ purchase_amount|floatformat:0 }} <small class="fs-6 text-muted">₽</small></div>
+        <div class="small text-muted">по текущим ценам закупки</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="card card-stat border-{% if margin_amount >= 0 %}success{% else %}danger{% endif %} shadow-sm h-100 bg-white">
+      <div class="card-body">
+        <div class="text-muted small">Оценка маржи</div>
+        <div class="h3 mb-1">{{ margin_amount|floatformat:0 }} <small class="fs-6 text-muted">₽</small></div>
+        <div class="small text-muted">выручка − закупка за период</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="card card-stat border-{% if discrepancy_count %}danger{% else %}success{% endif %} shadow-sm h-100 bg-white">
+      <div class="card-body">
+        <div class="text-muted small">Расхождения при приёмке</div>
+        <div class="h3 mb-1">{{ discrepancy_count }} <small class="fs-6 text-muted">актов</small></div>
+        <div class="small text-muted">
+          по ТТН {{ discrepancy_ttn|floatformat:0 }} л · факт {{ discrepancy_actual|floatformat:0 }} л
+          ({{ discrepancy_diff|floatformat:0 }} л)
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Графики -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="card shadow-sm h-100 bg-white">
+      <div class="card-header bg-main"><strong>Поступление и продажа по маркам, л</strong></div>
+      <div class="card-body p-3">
+        <canvas id="fuelChart" style="width: 100%; height: 260px; background: #fff;"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card shadow-sm h-100 bg-white">
+      <div class="card-header bg-main"><strong>Выручка по способам оплаты, ₽</strong></div>
+      <div class="card-body p-3">
+        <canvas id="paymentChart" style="width: 100%; height: 260px; background: #fff;"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="card shadow-sm h-100 bg-white">
+      <div class="card-header bg-main"><strong>Динамика поступлений и продаж, л ({{ chart_note }})</strong></div>
+      <div class="card-body p-3">
+        <canvas id="flowChart" style="width: 100%; height: 240px; background: #fff;"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Разрезы -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="card shadow-sm h-100 bg-white">
+      <div class="card-header bg-main"><strong>По маркам топлива</strong></div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-striped table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Марка</th><th>Рез.</th><th>Поступило, л</th><th>Продано, л</th>
+                <th>Остаток, л</th><th>Закупка, ₽</th><th>Выручка, ₽</th><th>Маржа, ₽</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in fuel_rows %}
+              <tr>
+                <td><strong>{{ row.fuel.brand }}</strong></td>
+                <td>{{ row.tanks }}</td>
+                <td>{{ row.in|floatformat:0 }}</td>
+                <td>{{ row.out|floatformat:0 }}</td>
+                <td>
+                  {{ row.stock|floatformat:0 }}
+                  <span class="text-muted small">({{ row.fill_percent|floatformat:0 }}%)</span>
+                </td>
+                <td>{{ row.in_amount|floatformat:0 }}</td>
+                <td>{{ row.out_amount|floatformat:0 }}</td>
+                <td class="{% if row.margin >= 0 %}text-success{% else %}text-danger{% endif %}">
+                  {{ row.margin|floatformat:0 }}
+                </td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="8" class="text-center text-muted py-3">Нет данных за выбранный период</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card shadow-sm h-100 bg-white">
+      <div class="card-header bg-main"><strong>По АЗС</strong></div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-striped table-hover mb-0">
+            <thead>
+              <tr>
+                <th>АЗС</th><th>Рез.</th><th>Поступило, л</th><th>Продано, л</th>
+                <th>Остаток, л</th><th>Низкий</th><th>Выручка, ₽</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in station_rows %}
+              <tr>
+                <td><strong>{{ row.station.name }}</strong></td>
+                <td>{{ row.tanks }}</td>
+                <td>{{ row.in|floatformat:0 }}</td>
+                <td>{{ row.out|floatformat:0 }}</td>
+                <td>{{ row.stock|floatformat:0 }}</td>
+                <td>
+                  {% if row.low %}
+                    <span class="badge bg-danger">{{ row.low }}</span>
+                  {% else %}
+                    <span class="text-muted">0</span>
+                  {% endif %}
+                </td>
+                <td>{{ row.out_amount|floatformat:0 }}</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="7" class="text-center text-muted py-3">Нет данных за выбранный период</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-4">
+    <div class="card shadow-sm h-100 bg-white">
+      <div class="card-header bg-main"><strong>По поставщикам</strong></div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-striped mb-0">
+            <thead><tr><th>Поставщик</th><th>Поставок</th><th>Объём, л</th><th>Сумма, ₽</th></tr></thead>
+            <tbody>
+              {% for row in supplier_rows %}
+              <tr>
+                <td>{{ row.supplier.name }}</td>
+                <td>{{ row.deliveries }}</td>
+                <td>{{ row.volume|floatformat:0 }}</td>
+                <td>{{ row.amount|floatformat:0 }}</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-3">Нет данных</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card shadow-sm h-100 bg-white">
+      <div class="card-header bg-main"><strong>По способам оплаты</strong></div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-striped mb-0">
+            <thead><tr><th>Способ</th><th>Продаж</th><th>Объём, л</th><th>Сумма, ₽</th><th>Доля</th></tr></thead>
+            <tbody>
+              {% for row in payment_rows %}
+              <tr>
+                <td>{{ row.payment }}</td>
+                <td>{{ row.count }}</td>
+                <td>{{ row.volume|floatformat:0 }}</td>
+                <td>{{ row.amount|floatformat:0 }}</td>
+                <td>{{ row.share|floatformat:1 }}%</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-3">Нет данных</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card shadow-sm h-100 bg-white">
+      <div class="card-header bg-main"><strong>По статусам рейсов</strong></div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-striped mb-0">
+            <thead><tr><th>Статус</th><th>Рейсов</th><th>План, л</th><th>Факт, л</th><th>Задержки</th></tr></thead>
+            <tbody>
+              {% for row in trip_rows %}
+              <tr>
+                <td>{{ row.status }}</td>
+                <td>{{ row.count }}</td>
+                <td>{{ row.planned|floatformat:0 }}</td>
+                <td>{{ row.actual|floatformat:0 }}</td>
+                <td>{{ row.delayed }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100 bg-white">
+      <div class="card-header bg-main"><strong>Топ водителей по фактическому объёму</strong></div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-striped mb-0">
+            <thead><tr><th>Водитель</th><th>Рейсов</th><th>План, л</th><th>Факт, л</th><th>Задержки</th></tr></thead>
+            <tbody>
+              {% for row in driver_rows %}
+              <tr>
+                <td>{{ row.driver.full_name }}</td>
+                <td>{{ row.trips }}</td>
+                <td>{{ row.planned|floatformat:0 }}</td>
+                <td>{{ row.actual|floatformat:0 }}</td>
+                <td>{{ row.delayed }}</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-3">Нет рейсов за период</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100 bg-white">
+      <div class="card-header bg-main"><strong>Топ бензовозов по фактическому объёму</strong></div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-striped mb-0">
+            <thead><tr><th>Бензовоз</th><th>Рейсов</th><th>План, л</th><th>Факт, л</th><th>Задержки</th></tr></thead>
+            <tbody>
+              {% for row in truck_rows %}
+              <tr>
+                <td>{{ row.truck.plate_number }}</td>
+                <td>{{ row.trips }}</td>
+                <td>{{ row.planned|floatformat:0 }}</td>
+                <td>{{ row.actual|floatformat:0 }}</td>
+                <td>{{ row.delayed }}</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-3">Нет рейсов за период</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-4 bg-white">
+  <div class="card-header bg-main d-flex justify-content-between align-items-center">
+    <strong>Расхождения при приёмке</strong>
+    <span class="badge bg-light text-dark">{{ discrepancy_count }} актов</span>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-sm table-striped table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Дата</th><th>ТТН</th><th>Поставщик</th><th>Резервуар</th>
+            <th>По ТТН, л</th><th>Факт, л</th><th>Разница, л</th><th>Примечание</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in discrepancy_rows %}
+          <tr>
+            <td>{{ d.doc_date|date:"d.m.Y H:i" }}</td>
+            <td>{{ d.doc_number }}</td>
+            <td>{{ d.supplier.name }}</td>
+            <td>{{ d.tank }}</td>
+            <td>{{ d.volume|floatformat:0 }}</td>
+            <td>{{ d.effective_volume|floatformat:0 }}</td>
+            <td class="{% if d.discrepancy_delta < 0 %}text-danger{% else %}text-success{% endif %}">
+              {{ d.discrepancy_delta|floatformat:0 }}
+            </td>
+            <td class="small">{{ d.discrepancy_notes|default:"—" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="8" class="text-center text-muted py-3">Расхождений за период нет</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="d-flex gap-2 flex-wrap">
+  <a href="{% url 'dashboard' %}" class="btn btn-outline-main"><i class="bi bi-arrow-left me-1"></i>На остатки</a>
+  <a href="{% url 'report_export' %}?{{ querystring }}" class="btn btn-main"><i class="bi bi-filetype-csv me-1"></i>Скачать CSV</a>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ chart_days|json_script:"chart-days" }}
+{{ chart_in|json_script:"chart-in" }}
+{{ chart_out|json_script:"chart-out" }}
+{{ chart_fuel_labels|json_script:"chart-fuel-labels" }}
+{{ chart_fuel_in|json_script:"chart-fuel-in" }}
+{{ chart_fuel_out|json_script:"chart-fuel-out" }}
+{{ chart_payment_labels|json_script:"chart-payment-labels" }}
+{{ chart_payment_values|json_script:"chart-payment-values" }}
+<script>
+const chartDays = JSON.parse(document.getElementById('chart-days').textContent);
+const chartIn = JSON.parse(document.getElementById('chart-in').textContent);
+const chartOut = JSON.parse(document.getElementById('chart-out').textContent);
+const fuelLabels = JSON.parse(document.getElementById('chart-fuel-labels').textContent);
+const fuelIn = JSON.parse(document.getElementById('chart-fuel-in').textContent);
+const fuelOut = JSON.parse(document.getElementById('chart-fuel-out').textContent);
+const paymentLabels = JSON.parse(document.getElementById('chart-payment-labels').textContent);
+const paymentValues = JSON.parse(document.getElementById('chart-payment-values').textContent);
+
+const isDarkTheme = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+const chartTextColor = isDarkTheme ? '#e1e4e8' : '#212529';
+const chartGridColor = isDarkTheme ? 'rgba(225, 228, 232, 0.15)' : 'rgba(33, 37, 41, 0.1)';
+const chartPalette = ['#8CA0E8', '#E8DD99', '#9BC8A6', '#E8A6A6', '#B8A6E8', '#F0B27A'];
+
+function chartScales() {
+  return {
+    x: { ticks: { color: chartTextColor }, grid: { color: chartGridColor } },
+    y: { ticks: { color: chartTextColor }, grid: { color: chartGridColor }, beginAtZero: true }
+  };
+}
+
+new Chart(document.getElementById('fuelChart'), {
+  type: 'bar',
+  data: {
+    labels: fuelLabels,
+    datasets: [
+      { label: 'Поступило, л', data: fuelIn, backgroundColor: '#8CA0E8' },
+      { label: 'Продано, л', data: fuelOut, backgroundColor: '#E8DD99' }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: chartScales(),
+    plugins: { legend: { labels: { color: chartTextColor } } }
+  }
+});
+
+new Chart(document.getElementById('paymentChart'), {
+  type: 'doughnut',
+  data: {
+    labels: paymentLabels,
+    datasets: [{ data: paymentValues, backgroundColor: chartPalette }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'bottom', labels: { color: chartTextColor } },
+      tooltip: {
+        callbacks: {
+          label: function(ctx) {
+            const value = Number(ctx.raw || 0);
+            const total = ctx.dataset.data.reduce((a, b) => a + Number(b || 0), 0);
+            const share = total ? (value / total * 100) : 0;
+            return ` ${ctx.label}: ${value.toLocaleString('ru-RU')} ₽ (${share.toFixed(1)}%)`;
+          }
+        }
+      }
+    }
+  }
+});
+
+new Chart(document.getElementById('flowChart'), {
+  type: 'line',
+  data: {
+    labels: chartDays,
+    datasets: [
+      {
+        label: 'Поступило, л',
+        data: chartIn,
+        borderColor: '#8CA0E8',
+        backgroundColor: 'rgba(140, 160, 232, 0.15)',
+        tension: 0.25,
+        fill: true
+      },
+      {
+        label: 'Продано, л',
+        data: chartOut,
+        borderColor: '#C9B84A',
+        backgroundColor: 'rgba(232, 221, 153, 0.2)',
+        tension: 0.25,
+        fill: true
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: chartScales(),
+    plugins: { legend: { labels: { color: chartTextColor } } }
+  }
+});
+</script>
 {% endblock %}

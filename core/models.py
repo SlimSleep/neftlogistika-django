@@ -116,6 +116,11 @@ class Delivery(models.Model):
         """Фактически принятый объем: если он указан, используется он, иначе объем по ТТН."""
         return self.actual_volume if self.actual_volume is not None else self.volume
 
+    @property
+    def discrepancy_delta(self):
+        """Разница между фактическим объемом и объемом по ТТН (л)."""
+        return self.effective_volume - self.volume
+
     def clean(self):
         errors = {}
         if self.volume is not None and self.volume <= 0:

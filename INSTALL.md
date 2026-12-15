@@ -133,13 +133,17 @@ python manage.py runserver 127.0.0.1:8080
 
 Админка Django: **http://127.0.0.1:8080/admin/** (аккаунт `admin`).
 
+## Демо-данные
+
+`seed_data.py` создаёт 698 записей: 6 АЗС, 12 резервуаров, 6 марок топлива, 8 поставщиков, 120 поставок, 202 продажи, 10 топливных карт, 10 водителей, 8 бензовозов, 60 рейсов и 252 показания датчиков. Генерация детерминированная, повторный запуск не создаёт дубликатов. Для пересоздания набора используйте `python seed_data.py --reset`.
+
 ## Полезные команды
 
 ```bash
 # Проверка проекта
 python manage.py check
 
-# Тесты (26 штук)
+# Тесты (32 штуки)
 python manage.py test core
 
 # Обновить проект после изменений
@@ -147,15 +151,11 @@ git pull
 python manage.py migrate
 python seed_data.py
 
-# Полностью сбросить базу и заново заполнить демо-данными
-# Linux / macOS:
-rm db.sqlite3
-python manage.py migrate
-python seed_data.py
-# Windows (cmd):
-del db.sqlite3
-python manage.py migrate
-python seed_data.py
+# Полностью сбросить демо-данные и заполнить заново
+python seed_data.py --reset
+# или удалить базу целиком:
+# Linux / macOS: rm db.sqlite3 && python manage.py migrate && python seed_data.py
+# Windows (cmd): del db.sqlite3 && python manage.py migrate && python seed_data.py
 ```
 
 ## Возможные проблемы

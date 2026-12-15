@@ -3,6 +3,7 @@ from django import forms
 from .models import Delivery, Sale, FuelCard, Driver, TankerTruck, Trip, SensorReading
 
 
+# ModelForm связывает поля Django-модели с HTML-формой и её валидацией.
 class DeliveryForm(forms.ModelForm):
     class Meta:
         model = Delivery
@@ -17,6 +18,7 @@ class DeliveryForm(forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
+        # Фактический объём важнее объёма по ТТН: он реально попадёт в резервуар.
         volume = cleaned.get('volume')
         actual = cleaned.get('actual_volume')
         tank = cleaned.get('tank')

@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 
+# Базовая папка проекта нужна для относительных путей к базе и статическим файлам.
 BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-student-project-2026-do-not-use-in-production'
 DEBUG = True

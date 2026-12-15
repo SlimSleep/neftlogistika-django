@@ -5,6 +5,8 @@ from django.dispatch import receiver
 from django.utils import timezone
 
 
+# Модели описывают таблицы базы данных. Django создаёт таблицы по этим
+# классам, а методы clean/save проверяют и корректируют бизнес-правила.
 class Fuel(models.Model):
     brand = models.CharField(max_length=20, verbose_name='Марка топлива')
     density = models.FloatField(default=0.75, verbose_name='Плотность (кг/л)')
@@ -43,6 +45,7 @@ class Station(models.Model):
 
 
 class Tank(models.Model):
+    # Резервуар привязан к конкретной АЗС и хранит остаток одного вида топлива.
     station = models.ForeignKey(Station, on_delete=models.CASCADE, verbose_name='АЗС')
     fuel = models.ForeignKey(Fuel, on_delete=models.CASCADE, verbose_name='Топливо')
     capacity = models.FloatField(default=50000, verbose_name='Емкость резервуара (л)')
@@ -100,6 +103,7 @@ class Supplier(models.Model):
 
 
 class Delivery(models.Model):
+    # Поставка увеличивает остаток резервуара и хранит данные из накладной.
     tank = models.ForeignKey(Tank, on_delete=models.CASCADE, verbose_name='Резервуар')
     supplier = models.ForeignKey(Supplier, on_delete=models.CASCADE, verbose_name='Поставщик')
     doc_number = models.CharField(max_length=50, verbose_name='Номер накладной')
@@ -150,6 +154,7 @@ class Delivery(models.Model):
         with transaction.atomic():
             super().save(*args, **kwargs)
             if creating:
+                # Блокировка строки резервуара защищает остаток от одновременных операций.
                 tank = Tank.objects.select_for_update().get(pk=self.tank_id)
                 # Резервуар физически не может быть заполнен выше емкости
                 tank.current_level = min(tank.current_level + self.effective_volume, tank.capacity)
@@ -165,6 +170,7 @@ class Delivery(models.Model):
 
 
 class Sale(models.Model):
+    # Продажа уменьшает остаток и при оплате картой списывает её баланс.
     PAYMENT_CHOICES = [
         ('Наличные', 'Наличные'),
         ('Топливная карта', 'Топливная карта'),
@@ -210,6 +216,7 @@ class Sale(models.Model):
         with transaction.atomic():
             super().save(*args, **kwargs)
             if creating:
+                # Все связанные изменения выполняются в одной транзакции.
                 tank = Tank.objects.select_for_update().select_related('fuel').get(pk=self.tank_id)
                 tank.current_level = max(0.0, tank.current_level - self.volume)
                 tank.save(update_fields=['current_level'])
@@ -284,6 +291,7 @@ class TankerTruck(models.Model):
 
 
 class Trip(models.Model):
+    # Рейс описывает перевозку топлива между нефтебазой и резервуаром АЗС.
     STATUS_CHOICES = [
         ('planned', 'Запланирован'),
         ('in_progress', 'В пути'),
@@ -330,6 +338,7 @@ class Trip(models.Model):
 
 
 class SensorReading(models.Model):
+    # Замер датчика сохраняется в журнале и может обновить остаток в резервуаре.
     tank = models.ForeignKey(Tank, on_delete=models.CASCADE, verbose_name='Резервуар')
     level = models.FloatField(verbose_name='Уровень по датчику (л)')
     temperature = models.FloatField(null=True, blank=True, verbose_name='Температура (C)')

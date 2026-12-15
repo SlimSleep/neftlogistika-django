@@ -16,6 +16,7 @@ from core.models import (
     Driver, TankerTruck, Trip, SensorReading,
 )
 
+# Фиксированный seed и фиксированное число элементов делают демо-набор повторяемым.
 RESET = '--reset' in sys.argv
 random.seed(20261214)
 now = timezone.now()
@@ -63,6 +64,7 @@ def ensure_groups_and_users():
 
 
 def reset_demo_data():
+    # Порядок удаления учитывает связи моделей; справочники и операции очищаются вместе.
     SensorReading.objects.all().delete()
     Trip.objects.all().delete()
     Sale.objects.all().delete()

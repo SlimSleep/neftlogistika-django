@@ -2,6 +2,7 @@ from django.urls import path
 from django.contrib.auth.views import LoginView
 from . import views
 
+# Каждая строка сопоставляет адрес в браузере с функцией-представлением.
 urlpatterns = [
     path('', views.dashboard, name='dashboard'),
     path(

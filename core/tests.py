@@ -5,7 +5,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .forms import DeliveryForm, SaleForm
+from .forms import DeliveryForm, DriverForm, SaleForm, TripForm
 from .models import (
     Delivery, Driver, Fuel, FuelCard, Sale, Station, Supplier,
     Tank, TankerTruck, Trip,
@@ -40,7 +40,10 @@ class LogisticsBaseTestCase(TestCase):
             number='1111-2222', client='Клиент', limit_amount=100000, balance=100000,
         )
         cls.truck = TankerTruck.objects.create(plate_number='А111АА77', capacity=20000)
-        cls.driver = Driver.objects.create(full_name='Иванов Иван Иванович')
+        cls.driver = Driver.objects.create(
+            full_name='Иванов Иван Иванович',
+            license_number='TEST-12345',
+        )
 
 
 class AccessTests(LogisticsBaseTestCase):
@@ -71,6 +74,34 @@ class AccessTests(LogisticsBaseTestCase):
         self.assertEqual(response.status_code, 200)
         self.truck.refresh_from_db()
         self.assertFalse(self.truck.is_active)
+
+
+class DriverIdentifierTests(LogisticsBaseTestCase):
+    def test_same_name_drivers_are_distinguished_by_license_number(self):
+        another_driver = Driver.objects.create(
+            full_name=self.driver.full_name,
+            license_number='TEST-67890',
+        )
+        self.assertNotEqual(str(self.driver), str(another_driver))
+        self.assertIn(self.driver.license_number, str(self.driver))
+        self.assertIn(another_driver.license_number, str(another_driver))
+        driver_labels = [
+            label
+            for value, label in TripForm().fields['driver'].choices
+            if value
+        ]
+        self.assertIn(str(self.driver), driver_labels)
+        self.assertIn(str(another_driver), driver_labels)
+
+    def test_driver_license_number_must_be_unique(self):
+        form = DriverForm(data={
+            'full_name': 'Другой водитель',
+            'license_number': self.driver.license_number,
+            'phone': '',
+            'is_active': 'on',
+        })
+        self.assertFalse(form.is_valid())
+        self.assertIn('license_number', form.errors)
 
 
 class SaleTests(LogisticsBaseTestCase):

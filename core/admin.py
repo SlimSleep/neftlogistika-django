@@ -59,6 +59,7 @@ class FuelCardAdmin(admin.ModelAdmin):
 class DriverAdmin(admin.ModelAdmin):
     list_display = ('full_name', 'license_number', 'phone', 'is_active')
     list_filter = ('is_active',)
+    search_fields = ('full_name', 'license_number', 'phone')
 
 @admin.register(TankerTruck)
 class TankerTruckAdmin(admin.ModelAdmin):
@@ -69,7 +70,7 @@ class TankerTruckAdmin(admin.ModelAdmin):
 class TripAdmin(admin.ModelAdmin):
     list_display = ('tank', 'truck', 'driver', 'planned_volume', 'actual_volume', 'status', 'delay_minutes')
     list_filter = ('status',)
-    search_fields = ('truck__plate_number', 'driver__full_name')
+    search_fields = ('truck__plate_number', 'driver__full_name', 'driver__license_number')
 
 @admin.register(SensorReading)
 class SensorReadingAdmin(admin.ModelAdmin):

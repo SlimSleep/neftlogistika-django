@@ -261,12 +261,16 @@ class FuelCard(models.Model):
 
 class Driver(models.Model):
     full_name = models.CharField(max_length=100, verbose_name='ФИО водителя')
-    license_number = models.CharField(max_length=20, blank=True, verbose_name='Водительское удостоверение')
+    license_number = models.CharField(
+        max_length=20,
+        unique=True,
+        verbose_name='Водительское удостоверение',
+    )
     phone = models.CharField(max_length=20, blank=True, verbose_name='Телефон')
     is_active = models.BooleanField(default=True, verbose_name='Работает')
 
     def __str__(self):
-        return self.full_name
+        return f'{self.license_number} — {self.full_name}'
 
     class Meta:
         verbose_name = 'Водитель'
